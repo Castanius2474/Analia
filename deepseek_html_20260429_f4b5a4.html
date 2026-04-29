@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8"> <!-- Define la codificación UTF-8 para soportar caracteres especiales, emojis y el nombre de Analia -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes"> <!-- Hace la página responsive y escalable en dispositivos móviles -->
+    <meta name="theme-color" content="#ff69b4"> <!-- Define el color de la barra de direcciones del navegador (rosa) para la PWA -->
+    <meta name="description" content="Reproductor de música personalizado para Analia 💕 - Una PWA con fondo animado y controles interactivos"> <!-- Descripción de la app para motores de búsqueda y PWA -->
+    <meta name="apple-mobile-web-app-capable" content="yes"> <!-- Permite que la app funcione en modo pantalla completa en iOS -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"> <!-- Estilo de la barra de estado en iOS -->
+    <meta name="apple-mobile-web-app-title" content="Music Analia"> <!-- Título de la app cuando se guarda en el home de iOS -->
+    <link rel="manifest" href="manifest.json"> <!-- Enlace al archivo manifest.json necesario para la PWA -->
+    <link rel="apple-touch-icon" href="icons/icon-192.png"> <!-- Icono para dispositivos Apple cuando se añade a la pantalla de inicio -->
+    <title>🎵 Reproductor Musical - Analia 💕 PWA</title> <!-- Título que aparece en la pestaña del navegador -->
+    <style>
+        /* ==================== RESET Y ESTILOS GLOBALES ==================== */
+        * {
+            margin: 0; /* Elimina el margen predeterminado de todos los elementos HTML */
+            padding: 0; /* Elimina el relleno predeterminado de todos los elementos HTML */
+            box-sizing: border-box; /* Incluye padding y border en el cálculo del ancho total */
+            user-select: none; /* Evita que los usuarios seleccionen texto accidentalmente */
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Poppins', 'Quicksand', 'Dancing Script', Tahoma, Geneva, Verdana, sans-serif; /* Fuentes modernas y femeninas */
+            overflow: hidden; /* Oculta scrollbars para que el fondo ocupe toda la pantalla */
+            height: 100vh; /* Altura completa del viewport */
+            width: 100vw; /* Ancho completo del viewport */
+            position: relative; /* Permite posicionar elementos hijos absolutos */
+        }
+
+        /* ==================== CONTENEDOR DE FONDO ANIMADO ==================== */
+        .background-container {
+            position: fixed; /* Fijo en la pantalla, no se mueve al hacer scroll */
+            top: 0; /* Alineado al borde superior */
+            left: 0; /* Alineado al borde izquierdo */
+            width: 100%; /* Ancho completo */
+            height: 100%; /* Alto completo */
+            z-index: 0; /* Capa más baja (detrás del reproductor) */
+            overflow: hidden; /* Oculta desbordamientos */
+            background-color: #2a1a2e; /* Color de fondo mientras carga */
+        }
+
+        /* Estilo para el elemento multimedia del fondo */
+        .background-media {
+            width: 100%; /* Ancho completo */
+            height: 100%; /* Alto completo */
+            object-fit: cover; /* Cubre todo el espacio sin deformarse */
+            position: absolute; /* Posicionamiento absoluto */
+            top: 0; /* Alineado arriba */
+            left: 0; /* Alineado izquierda */
+            filter: blur(5px); /* 5% de desenfoque - REQUISITO */
+            transition: filter 0.5s cubic-bezier(0.4, 0, 0.2, 1); /* Transición suave para el desenfoque */
+            transform: scale(1.05); /* Escala ligera para evitar bordes blancos */
+        }
+
+        /* Clase para reducir desenfoque cuando el reproductor es translúcido */
+        .background-media.blur-reduced {
+            filter: blur(1px); /* Reduce desenfoque a 1% - REQUISITO */
+        }
+
+        /* ==================== REPRODUCTOR MUSICAL ==================== */
+        .music-player {
+            position: fixed; /* Fijo en pantalla */
+            bottom: 30px; /* Distancia del borde inferior */
+            left: 50%; /* Centro horizontal */
+            transform: translateX(-50%); /* Centrado exacto */
+            width: 90%; /* Ancho responsive */
+            max-width: 520px; /* Máximo ancho */
+            background: rgba(255, 220, 245, 0.25); /* Fondo rosa translúcido */
+            backdrop-filter: blur(12px); /* Efecto vidrio esmerilado */
+            border-radius: 40px; /* Bordes redondeados */
+            padding: 20px 25px; /* Relleno interno */
+            z-index: 10; /* Capa superior */
+            transition: opacity 0.5s ease, backdrop-filter 0.3s ease; /* Transiciones suaves */
+            box-shadow: 0 15px 45px rgba(255, 105, 180, 0.3); /* Sombra rosa */
+            border: 1px solid rgba(255, 255, 255, 0.35); /* Borde brillante */
+        }
+
+        /* Clase translúcida después de 5 segundos */
+        .music-player.translucent {
+            opacity: 0.2; /* Opacidad reducida al 20% */
+            backdrop-filter: blur(4px); /* Desenfoque reducido */
+        }
+
+        /* Vuelve a opacidad normal al pasar el mouse */
+        .music-player:hover {
+            opacity: 1 !important; /* Opacidad completa */
+            backdrop-filter: blur(12px) !important; /* Restaura desenfoque */
+            transition: opacity 0.3s ease; /* Transición rápida */
+        }
+
+        /* ==================== INFORMACIÓN DE CANCIÓN ==================== */
+        .song-info {
+            text-align: center; /* Texto centrado */
+            margin-bottom: 20px; /* Margen inferior */
+            color: #fff0f7; /* Color rosa claro */
+            text-shadow: 0 2px 12px rgba(255, 105, 180, 0.6); /* Sombra brillante */
+        }
+
+        .analia-name {
+            font-size: 1.1rem; /* Tamaño de fuente */
+            font-weight: 400; /* Peso normal */
+            margin-bottom: 8px; /* Margen inferior */
+            letter-spacing: 1px; /* Espaciado entre letras */
+            color: #ffb7d2; /* Color rosa */
+        }
+
+        .analia-name i {
+            font-size: 0.9rem; /* Tamaño del corazón */
+            color: #ff6b9d; /* Color rosa intenso */
+        }
+
+        .song-title {
+            font-size: 1.25rem; /* Tamaño de fuente */
+            font-weight: 600; /* Semi-negrita */
+            margin-bottom: 8px; /* Margen inferior */
+            white-space: nowrap; /* Texto en una línea */
+            overflow: hidden; /* Oculta desbordamiento */
+            text-overflow: ellipsis; /* Puntos suspensivos */
+            color: #ffffff; /* Color blanco */
+        }
+
+        .song-artist {
+            font-size: 0.85rem; /* Fuente pequeña */
+            color: #ffe0f0; /* Color rosa claro */
+            opacity: 0.95; /* Ligera transparencia */
+        }
+
+        /* ==================== CONTROLES CON ANIMACIONES ==================== */
+        .controls {
+            display: flex; /* Flexbox horizontal */
+            justify-content: space-between; /* Espacio entre botones */
+            align-items: center; /* Centrado vertical */
+            gap: 12px; /* Espaciado */
+            margin: 20px 0; /* Margen vertical */
+        }
+
+        /* Estilo base de botones */
+        .control-btn {
+            background: rgba(255, 220, 245, 0.35); /* Fondo translúcido rosa */
+            border: none; /* Sin borde */
+            color: #ffb0c8; /* Color rosa pastel */
+            font-size: 1.4rem; /* Tamaño ícono */
+            width: 48px; /* Ancho fijo */
+            height: 48px; /* Alto fijo */
+            border-radius: 50%; /* Forma circular */
+            cursor: pointer; /* Cursor mano */
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); /* Transición suave */
+            display: flex; /* Flexbox */
+            align-items: center; /* Centrado vertical */
+            justify-content: center; /* Centrado horizontal */
+            backdrop-filter: blur(4px); /* Desenfoque de fondo */
+            box-shadow: 0 4px 12px rgba(255, 105, 180, 0.25); /* Sombra */
+            position: relative; /* Para animaciones */
+        }
+
+        /* ANIMACIÓN DE ÍCONOS MIENTRAS SUENA LA MÚSICA - REQUISITO */
+        .control-btn.playing-animation i {
+            animation: iconBounce 0.8s ease-in-out infinite !important; /* Rebote infinito */
+        }
+
+        @keyframes iconBounce {
+            0%, 100% { 
+                transform: scale(1); /* Tamaño normal */
+                opacity: 1; /* Opacidad completa */
+            }
+            50% { 
+                transform: scale(1.25) rotate(5deg); /* Aumenta 25% y rota */
+                opacity: 0.9; /* Ligera transparencia */
+                text-shadow: 0 0 8px rgba(255, 105, 180, 0.8); /* Sombra brillante */
+            }
+        }
+
+        /* Animación especial para botón play/pause */
+        .play-btn.playing-animation i {
+            animation: playPulse 0.6s ease-in-out infinite !important; /* Pulso más rápido */
+        }
+
+        @keyframes playPulse {
+            0%, 100% { 
+                transform: scale(1); /* Tamaño normal */
+                filter: drop-shadow(0 0 0px rgba(255, 105, 180, 0)); /* Sin sombra */
+            }
+            50% { 
+                transform: scale(1.3); /* Aumenta 30% */
+                filter: drop-shadow(0 0 12px rgba(255, 105, 180, 0.8)); /* Sombra brillante */
+            }
+        }
+
+        /* Hover en botones */
+        .control-btn:hover {
+            background: rgba(255, 160, 200, 0.65); /* Fondo más intenso */
+            transform: scale(1.12); /* Aumenta tamaño */
+            color: white; /* Color blanco */
+        }
+
+        /* Click en botones */
+        .control-btn:active {
+            transform: scale(0.92); /* Reduce tamaño (efecto presión) */
+        }
+
+        /* Botón de play más grande */
+        .play-btn {
+            background: rgba(255, 120, 160, 0.85); /* Fondo rosa sólido */
+            color: white; /* Ícono blanco */
+            width: 64px; /* Más ancho */
+            height: 64px; /* Más alto */
+            font-size: 2rem; /* Ícono más grande */
+            box-shadow: 0 6px 20px rgba(255, 105, 180, 0.6); /* Sombra intensa */
+        }
+
+        /* Botones activos (repeat/autoplay) */
+        .control-btn.active {
+            background: rgba(255, 80, 120, 0.9); /* Fondo rosa intenso */
+            color: white; /* Ícono blanco */
+            box-shadow: 0 0 20px rgba(255, 105, 180, 0.9); /* Sombra brillante */
+            animation: pulse 1.5s ease infinite; /* Animación de pulso */
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 105, 180, 0.7); } /* Sombra pequeña */
+            70% { box-shadow: 0 0 0 10px rgba(255, 105, 180, 0); } /* Sombra expandida */
+            100% { box-shadow: 0 0 0 0 rgba(255, 105, 180, 0); } /* Sombra normal */
+        }
+
+        /* ==================== BARRA DE PROGRESO ==================== */
+        .progress-container {
+            margin: 15px 0; /* Margen vertical */
+        }
+
+        .progress-bar {
+            width: 100%; /* Ancho completo */
+            height: 6px; /* Altura */
+            background: rgba(255, 220, 245, 0.35); /* Fondo translúcido */
+            border-radius: 10px; /* Bordes redondeados */
+            cursor: pointer; /* Mano */
+            overflow: hidden; /* Oculta desbordamiento */
+        }
+
+        .progress-filled {
+            height: 100%; /* Altura completa */
+            width: 0%; /* Ancho inicial 0% */
+            background: linear-gradient(90deg, #ffb7d2, #ff6b9d); /* Gradiente rosa */
+            border-radius: 10px; /* Bordes redondeados */
+            transition: width 0.1s linear; /* Transición suave */
+        }
+
+        .time-info {
+            display: flex; /* Flexbox */
+            justify-content: space-between; /* Espacio entre tiempos */
+            margin-top: 10px; /* Margen superior */
+            font-size: 0.75rem; /* Fuente pequeña */
+            color: #ffe0f0; /* Color rosa */
+        }
+
+        /* ==================== SUBIR ARCHIVOS ==================== */
+        .upload-section {
+            margin-top: 15px; /* Margen superior */
+            display: flex; /* Flexbox */
+            gap: 10px; /* Espaciado */
+            justify-content: center; /* Centrado */
+            flex-wrap: wrap; /* Envoltura responsive */
+        }
+
+        .upload-label {
+            background: rgba(255, 220, 245, 0.35); /* Fondo translúcido */
+            color: #ffb7d2; /* Color rosa */
+            padding: 8px 16px; /* Relleno */
+            border-radius: 50px; /* Bordes redondeados */
+            cursor: pointer; /* Mano */
+            display: inline-flex; /* Flex inline */
+            align-items: center; /* Centrado vertical */
+            gap: 8px; /* Espaciado */
+            font-size: 0.85rem; /* Fuente */
+            transition: all 0.3s ease; /* Transición */
+            backdrop-filter: blur(4px); /* Desenfoque */
+            border: 1px solid rgba(255, 255, 255, 0.25); /* Borde */
+        }
+
+        .upload-label:hover {
+            background: rgba(255, 160, 200, 0.6); /* Fondo más intenso */
+            transform: translateY(-2px); /* Eleva ligeramente */
+            color: white; /* Texto blanco */
+        }
+
+        /* Ocultar inputs nativos */
+        input[type="file"] {
+            display: none; /* Oculta completamente */
+        }
+
+        /* ==================== PLAYLIST ==================== */
+        .playlist {
+            max-height: 140px; /* Altura máxima */
+            overflow-y: auto; /* Scroll vertical */
+            margin-top: 15px; /* Margen superior */
+            border-top: 1px solid rgba(255, 220, 245, 0.3); /* Borde superior */
+            padding-top: 12px; /* Relleno superior */
+        }
+
+        .playlist-item {
+            padding: 8px 14px; /* Relleno */
+            margin: 6px 0; /* Margen */
+            background: rgba(255, 220, 245, 0.15); /* Fondo translúcido */
+            border-radius: 25px; /* Bordes redondeados */
+            cursor: pointer; /* Mano */
+            transition: all 0.3s ease; /* Transición */
+            color: #ffe0f0; /* Color texto */
+            font-size: 0.85rem; /* Fuente */
+            white-space: nowrap; /* Una línea */
+            overflow: hidden; /* Oculta desbordamiento */
+            text-overflow: ellipsis; /* Puntos suspensivos */
+            display: flex; /* Flexbox */
+            align-items: center; /* Centrado */
+            gap: 10px; /* Espaciado */
+        }
+
+        .playlist-item::before {
+            content: "🎵"; /* Nota musical */
+            font-size: 0.9rem; /* Tamaño */
+            opacity: 0.7; /* Transparencia */
+        }
+
+        .playlist-item:hover {
+            background: rgba(255, 160, 200, 0.45); /* Fondo más intenso */
+            transform: translateX(5px); /* Desplazamiento */
+        }
+
+        .playlist-item.playing {
+            background: rgba(255, 100, 140, 0.75); /* Fondo rosa intenso */
+            color: white; /* Texto blanco */
+            font-weight: 600; /* Negrita */
+            box-shadow: 0 0 12px rgba(255, 105, 180, 0.5); /* Sombra */
+        }
+
+        .playlist-item.playing::before {
+            content: "🎶"; /* Notas musicales dobles */
+            animation: iconBounce 0.6s ease infinite; /* Animación */
+        }
+
+        /* Scroll personalizado */
+        .playlist::-webkit-scrollbar {
+            width: 4px; /* Ancho */
+        }
+
+        .playlist::-webkit-scrollbar-track {
+            background: rgba(255, 220, 245, 0.2); /* Fondo track */
+            border-radius: 10px; /* Bordes */
+        }
+
+        .playlist::-webkit-scrollbar-thumb {
+            background: #ffb7d2; /* Color rosa */
+            border-radius: 10px; /* Bordes */
+        }
+
+        .welcome-message {
+            text-align: center; /* Centrado */
+            margin-top: 10px; /* Margen superior */
+            font-size: 0.75rem; /* Fuente pequeña */
+            color: #ffb7d2; /* Color rosa */
+            opacity: 0.8; /* Transparencia */
+        }
+
+        /* ==================== INSTALLACIÓN PWA ==================== */
+        .install-prompt {
+            position: fixed; /* Fijo en pantalla */
+            bottom: 20px; /* Borde inferior */
+            left: 50%; /* Centro horizontal */
+            transform: translateX(-50%); /* Centrado exacto */
+            background: rgba(255, 105, 180, 0.95); /* Fondo rosa */
+            color: white; /* Texto blanco */
+            padding: 12px 20px; /* Relleno */
+            border-radius: 50px; /* Bordes redondeados */
+            cursor: pointer; /* Mano */
+            z-index: 100; /* Capa superior */
+            font-size: 0.9rem; /* Fuente */
+            font-weight: bold; /* Negrita */
+            backdrop-filter: blur(10px); /* Desenfoque */
+            border: 1px solid white; /* Borde blanco */
+            display: none; /* Oculto inicialmente */
+            animation: slideUp 0.5s ease; /* Animación entrada */
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2); /* Sombra */
+        }
+
+        @keyframes slideUp {
+            from { transform: translateX(-50%) translateY(100px); opacity: 0; } /* Desde abajo */
+            to { transform: translateX(-50%) translateY(0); opacity: 1; } /* Posición normal */
+        }
+
+        .install-prompt:hover {
+            background: rgba(255, 80, 120, 0.95); /* Fondo más intenso */
+            transform: translateX(-50%) scale(1.05); /* Aumenta tamaño */
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .control-btn { width: 42px; height: 42px; font-size: 1.2rem; }
+            .play-btn { width: 55px; height: 55px; font-size: 1.6rem; }
+            .music-player { padding: 15px 18px; width: 92%; bottom: 15px; }
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="background-container" id="backgroundContainer"></div>
+
+    <div class="music-player" id="musicPlayer">
+        <div class="song-info">
+            <div class="analia-name">
+                <i class="fas fa-heart"></i> Para Analia 💕 <i class="fas fa-heart"></i>
+            </div>
+            <div class="song-title" id="songTitle">✨ Tu música ✨</div>
+            <div class="song-artist" id="songArtist">Sube tu primera canción</div>
+        </div>
+
+        <div class="controls">
+            <button class="control-btn" id="repeatBtn" title="Repetir"><i class="fas fa-redo-alt"></i></button>
+            <button class="control-btn" id="prevBtn" title="Anterior"><i class="fas fa-step-backward"></i></button>
+            <button class="control-btn play-btn" id="playPauseBtn" title="Reproducir / Pausar"><i class="fas fa-play"></i></button>
+            <button class="control-btn" id="nextBtn" title="Siguiente"><i class="fas fa-step-forward"></i></button>
+            <button class="control-btn" id="autoplayBtn" title="Autoplay"><i class="fas fa-infinity"></i></button>
+        </div>
+
+        <div class="progress-container">
+            <div class="progress-bar" id="progressBar">
+                <div class="progress-filled" id="progressFilled"></div>
+            </div>
+            <div class="time-info">
+                <span id="currentTime">0:00</span>
+                <span id="duration">0:00</span>
+            </div>
+        </div>
+
+        <div class="upload-section">
+            <label class="upload-label" for="uploadMusic">
+                <i class="fas fa-music"></i> 🎵 Subir Canción
+            </label>
+            <input type="file" id="uploadMusic" accept=".mp3, .wav, .ogg, .m4a, .aac" multiple>
+            
+            <label class="upload-label" for="uploadBackground">
+                <i class="fas fa-image"></i> 🌸 Subir Fondo
+            </label>
+            <input type="file" id="uploadBackground" accept="image/*, video/*, .gif">
+        </div>
+
+        <div class="playlist" id="playlist"></div>
+        <div class="welcome-message">
+            <i class="fas fa-heart"></i> Disfruta tu música, Analia <i class="fas fa-heart"></i>
+        </div>
+    </div>
+
+    <!-- Botón de instalación para PWA -->
+    <div class="install-prompt" id="installPrompt">
+        <i class="fas fa-download"></i> 📱 Instalar App Analia Music 💕
+    </div>
+
+    <script>
+        // ==================== VARIABLES GLOBALES ====================
+        const audio = new Audio(); // Crea objeto Audio para reproducción
+        const playPauseBtn = document.getElementById('playPauseBtn'); // Botón play/pause
+        const prevBtn = document.getElementById('prevBtn'); // Botón anterior
+        const nextBtn = document.getElementById('nextBtn'); // Botón siguiente
+        const repeatBtn = document.getElementById('repeatBtn'); // Botón repetir
+        const autoplayBtn = document.getElementById('autoplayBtn'); // Botón autoplay
+        const songTitleEl = document.getElementById('songTitle'); // Elemento título
+        const songArtistEl = document.getElementById('songArtist'); // Elemento artista
+        const progressBar = document.getElementById('progressBar'); // Barra progreso
+        const progressFilled = document.getElementById('progressFilled'); // Barra llena
+        const currentTimeEl = document.getElementById('currentTime'); // Tiempo actual
+        const durationEl = document.getElementById('duration'); // Duración total
+        const playlistEl = document.getElementById('playlist'); // Contenedor playlist
+        const uploadMusic = document.getElementById('uploadMusic'); // Input música
+        const uploadBackground = document.getElementById('uploadBackground'); // Input fondo
+        const musicPlayer = document.getElementById('musicPlayer'); // Reproductor
+        const backgroundContainer = document.getElementById('backgroundContainer'); // Contenedor fondo
+
+        // Variables de estado
+        let playlist = []; // Array de canciones
+        let currentIndex = 0; // Índice actual
+        let isPlaying = false; // Estado reproducción
+        let isRepeat = false; // Modo repetir
+        let isAutoplay = false; // Modo autoplay
+
+        // ==================== FUNCIÓN: ACTIVAR ANIMACIONES DE ÍCONOS ====================
+        function toggleIconAnimations(activate) {
+            const allButtons = [repeatBtn, prevBtn, playPauseBtn, nextBtn, autoplayBtn]; // Todos los botones
+            if (activate) {
+                allButtons.forEach(btn => btn.classList.add('playing-animation')); // Activa animaciones
+            } else {
+                allButtons.forEach(btn => btn.classList.remove('playing-animation')); // Desactiva animaciones
+            }
+        }
+
+        // ==================== FUNCIÓN: FORMATO DE TIEMPO ====================
+        function formatTime(seconds) {
+            if (isNaN(seconds)) return '0:00'; // Si no es número, retorna 0:00
+            const mins = Math.floor(seconds / 60); // Calcula minutos
+            const secs = Math.floor(seconds % 60); // Calcula segundos
+            return `${mins}:${secs < 10 ? '0' : ''}${secs}`; // Formato MM:SS
+        }
+
+        // ==================== FUNCIÓN: ACTUALIZAR ÍCONO PLAY/PAUSE ====================
+        function updatePlayPauseIcon() {
+            const icon = playPauseBtn.querySelector('i'); // Obtiene ícono
+            if (isPlaying) {
+                icon.className = 'fas fa-pause'; // Cambia a pausa
+            } else {
+                icon.className = 'fas fa-play'; // Cambia a play
+            }
+        }
+
+        // ==================== FUNCIÓN: CARGAR Y REPRODUCIR CANCIÓN ====================
+        function loadAndPlaySong(index) {
+            if (playlist.length === 0) return; // Si no hay canciones, sale
+            
+            currentIndex = index; // Actualiza índice
+            const song = playlist[currentIndex]; // Obtiene canción
+            audio.src = song.url; // Asigna URL al audio
+            songTitleEl.textContent = song.name; // Muestra título
+            songArtistEl.textContent = `🎀 Canción ${currentIndex + 1} de ${playlist.length} 🎀`; // Muestra progreso
+            
+            // Resalta canción actual en playlist
+            const playlistItems = document.querySelectorAll('.playlist-item');
+            playlistItems.forEach((item, idx) => {
+                if (idx === currentIndex) {
+                    item.classList.add('playing'); // Agrega clase playing
+                } else {
+                    item.classList.remove('playing'); // Remueve clase
+                }
+            });
+            
+            audio.load(); // Carga audio
+            audio.play().then(() => { // Reproduce
+                isPlaying = true; // Actualiza estado
+                updatePlayPauseIcon(); // Actualiza ícono
+                toggleIconAnimations(true); // ACTIVA animaciones de íconos
+            }).catch(error => {
+                console.log("Error:", error);
+                isPlaying = false;
+                updatePlayPauseIcon();
+                toggleIconAnimations(false);
+            });
+        }
+
+        // ==================== FUNCIÓN: ALTERNAR PLAY/PAUSE ====================
+        function togglePlayPause() {
+            if (playlist.length === 0) {
+                alert("🌸 ¡Analia, sube una canción! 🌸");
+                return;
+            }
+            
+            if (isPlaying) {
+                audio.pause(); // Pausa
+                isPlaying = false;
+                toggleIconAnimations(false); // DESACTIVA animaciones
+            } else {
+                audio.play(); // Reproduce
+                isPlaying = true;
+                toggleIconAnimations(true); // ACTIVA animaciones
+            }
+            updatePlayPauseIcon();
+        }
+
+        // ==================== FUNCIÓN: SIGUIENTE CANCIÓN ====================
+        function nextSong() {
+            if (playlist.length === 0) return;
+            
+            let nextIndex = currentIndex + 1;
+            if (isRepeat) {
+                loadAndPlaySong(currentIndex); // Repite misma
+            } else if (nextIndex < playlist.length) {
+                loadAndPlaySong(nextIndex); // Siguiente canción
+            } else if (isAutoplay) {
+                loadAndPlaySong(0); // Vuelve a primera
+            } else {
+                audio.pause();
+                isPlaying = false;
+                updatePlayPauseIcon();
+                toggleIconAnimations(false);
+                songArtistEl.textContent = "🏁 ¡Fin de lista! 🏁";
+            }
+        }
+
+        // ==================== FUNCIÓN: CANCIÓN ANTERIOR ====================
+        function prevSong() {
+            if (playlist.length === 0) return;
+            
+            let prevIndex = currentIndex - 1;
+            if (prevIndex >= 0) {
+                loadAndPlaySong(prevIndex); // Canción anterior
+            } else if (isAutoplay || isRepeat) {
+                loadAndPlaySong(playlist.length - 1); // Última canción
+            } else {
+                loadAndPlaySong(currentIndex); // Misma canción
+            }
+        }
+
+        // ==================== EVENTOS DEL AUDIO ====================
+        audio.addEventListener('loadedmetadata', () => {
+            durationEl.textContent = formatTime(audio.duration); // Muestra duración
+        });
+
+        audio.addEventListener('timeupdate', () => {
+            if (audio.duration) {
+                const progress = (audio.currentTime / audio.duration) * 100; // Calcula progreso
+                progressFilled.style.width = `${progress}%`; // Actualiza barra
+                currentTimeEl.textContent = formatTime(audio.currentTime); // Muestra tiempo actual
+            }
+        });
+
+        audio.addEventListener('ended', () => {
+            if (isRepeat) {
+                loadAndPlaySong(currentIndex); // Repite canción
+            } else if (isAutoplay) {
+                nextSong(); // Siguiente canción
+            } else {
+                isPlaying = false;
+                updatePlayPauseIcon();
+                toggleIconAnimations(false);
+                songArtistEl.textContent = "🎵 Canción finalizada 🎵";
+            }
+        });
+
+        // ==================== BARRA DE PROGRESO CLICKEABLE ====================
+        progressBar.addEventListener('click', (e) => {
+            if (!audio.duration) return;
+            const rect = progressBar.getBoundingClientRect(); // Posición barra
+            const clickX = e.clientX - rect.left; // Posición clic
+            const percentage = clickX / rect.width; // Porcentaje
+            audio.currentTime = percentage * audio.duration; // Salta a ese punto
+        });
+
+        // ==================== BOTONES REPEAT Y AUTOPLAY ====================
+        repeatBtn.addEventListener('click', () => {
+            isRepeat = !isRepeat;
+            if (isRepeat) {
+                repeatBtn.classList.add('active');
+                isAutoplay = false;
+                autoplayBtn.classList.remove('active');
+            } else {
+                repeatBtn.classList.remove('active');
+            }
+        });
+
+        autoplayBtn.addEventListener('click', () => {
+            isAutoplay = !isAutoplay;
+            if (isAutoplay) {
+                autoplayBtn.classList.add('active');
+                isRepeat = false;
+                repeatBtn.classList.remove('active');
+            } else {
+                autoplayBtn.classList.remove('active');
+            }
+        });
+
+        // ==================== SUBIR CANCIONES ====================
+        uploadMusic.addEventListener('change', (e) => {
+            const files = Array.from(e.target.files);
+            files.forEach(file => {
+                if (file.type.startsWith('audio/')) {
+                    const url = URL.createObjectURL(file); // URL temporal
+                    const songName = file.name.replace(/\.[^/.]+$/, ""); // Sin extensión
+                    playlist.push({ name: songName, url: url });
+                    
+                    // Crea elemento en playlist
+                    const playlistItem = document.createElement('div');
+                    playlistItem.className = 'playlist-item';
+                    playlistItem.textContent = songName;
+                    playlistItem.addEventListener('click', () => {
+                        loadAndPlaySong(playlist.length - 1);
+                    });
+                    playlistEl.appendChild(playlistItem);
+                } else {
+                    alert("🌸 Sube un archivo de audio válido 🌸");
+                }
+            });
+            
+            if (playlist.length > 0 && currentIndex === 0 && !audio.src) {
+                loadAndPlaySong(0); // Reproduce primera canción
+            }
+            uploadMusic.value = '';
+        });
+
+        // ==================== SUBIR FONDO ANIMADO ====================
+        uploadBackground.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const fileURL = URL.createObjectURL(file);
+            const oldMedia = backgroundContainer.querySelector('.background-media');
+            if (oldMedia) oldMedia.remove();
+            
+            let mediaElement;
+            if (file.type.startsWith('image/') || file.type === 'image/gif') {
+                mediaElement = document.createElement('img');
+                mediaElement.src = fileURL;
+            } else if (file.type.startsWith('video/')) {
+                mediaElement = document.createElement('video');
+                mediaElement.src = fileURL;
+                mediaElement.loop = true;
+                mediaElement.muted = true;
+                mediaElement.autoplay = true;
+            } else {
+                alert("🌸 Usa imagen, GIF o video 🌸");
+                return;
+            }
+            
+            mediaElement.className = 'background-media';
+            mediaElement.style.opacity = '0';
+            backgroundContainer.appendChild(mediaElement);
+            
+            setTimeout(() => {
+                mediaElement.style.opacity = '1';
+            }, 50);
+            
+            uploadBackground.value = '';
+        });
+
+        // ==================== TRANSLUCIDEZ DESPUÉS DE 5 SEGUNDOS ====================
+        let translucencyTimeout;
+        function startTranslucencyTimer() {
+            clearTimeout(translucencyTimeout);
+            translucencyTimeout = setTimeout(() => {
+                musicPlayer.classList.add('translucent');
+                const backgroundMedia = document.querySelector('.background-media');
+                if (backgroundMedia) {
+                    backgroundMedia.classList.add('blur-reduced'); // Reduce desenfoque a 1%
+                }
+            }, 5000);
+        }
+        
+        function cancelTranslucency() {
+            clearTimeout(translucencyTimeout);
+            musicPlayer.classList.remove('translucent');
+            const backgroundMedia = document.querySelector('.background-media');
+            if (backgroundMedia) {
+                backgroundMedia.classList.remove('blur-reduced');
+            }
+            startTranslucencyTimer();
+        }
+        
+        musicPlayer.addEventListener('mousemove', cancelTranslucency);
+        musicPlayer.addEventListener('click', cancelTranslucency);
+        musicPlayer.addEventListener('touchstart', cancelTranslucency);
+        startTranslucencyTimer();
+
+        // ==================== ASIGNAR EVENTOS PRINCIPALES ====================
+        playPauseBtn.addEventListener('click', togglePlayPause);
+        prevBtn.addEventListener('click', prevSong);
+        nextBtn.addEventListener('click', nextSong);
+
+        // ==================== FONDO POR DEFECTO ====================
+        const defaultGradient = document.createElement('div');
+        defaultGradient.className = 'background-media';
+        defaultGradient.style.background = 'linear-gradient(135deg, #FFB6C1, #FFC0CB, #FF69B4, #FFB6C1)';
+        defaultGradient.style.backgroundSize = '300% 300%';
+        defaultGradient.style.animation = 'gradientShift 10s ease infinite';
+        backgroundContainer.appendChild(defaultGradient);
+        
+        // Corazones flotantes
+        const heartsOverlay = document.createElement('div');
+        heartsOverlay.style.position = 'absolute';
+        heartsOverlay.style.top = '0';
+        heartsOverlay.style.left = '0';
+        heartsOverlay.style.width = '100%';
+        heartsOverlay.style.height = '100%';
+        heartsOverlay.style.pointerEvents = 'none';
+        heartsOverlay.style.fontSize = '40px';
+        heartsOverlay.style.opacity = '0.12';
+        heartsOverlay.style.display = 'flex';
+        heartsOverlay.style.flexWrap = 'wrap';
+        heartsOverlay.style.justifyContent = 'space-around';
+        heartsOverlay.style.alignItems = 'center';
+        heartsOverlay.innerHTML = '💕💖💗💓💘💝';
+        backgroundContainer.appendChild(heartsOverlay);
+        
+        const styleSheet = document.createElement("style");
+        styleSheet.textContent = `
+            @keyframes gradientShift {
+                0% { background-position: 0% 50%; }
+                50% { background-position: 100% 50%; }
+                100% { background-position: 0% 50%; }
+            }
+        `;
+        document.head.appendChild(styleSheet);
+
+        // ==================== PWA: REGISTRO DEL SERVICE WORKER ====================
+        if ('serviceWorker' in navigator) { // Verifica si el navegador soporta Service Workers
+            window.addEventListener('load', () => { // Espera a que cargue la página
+                navigator.serviceWorker.register('/sw.js') // Registra el Service Worker
+                    .then(registration => { // Promesa exitosa
+                        console.log('Service Worker registrado con éxito:', registration.scope); // Mensaje éxito
+                    })
+                    .catch(error => { // Promesa fallida
+                        console.log('Error al registrar Service Worker:', error); // Mensaje error
+                    });
+            });
+        }
+
+        // ==================== PWA: MANEJO DE INSTALACIÓN ====================
+        let deferredPrompt; // Variable para almacenar el evento de instalación
+        const installPrompt = document.getElementById('installPrompt'); // Botón de instalación
+        
+        window.addEventListener('beforeinstallprompt', (e) => { // Evento disparado antes de instalar PWA
+            e.preventDefault(); // Previene el diálogo automático
+            deferredPrompt = e; // Guarda el evento para usarlo después
+            installPrompt.style.display = 'block'; // Muestra el botón de instalación
+        });
+        
+        installPrompt.addEventListener('click', () => { // Click en botón de instalación
+            installPrompt.style.display = 'none'; // Oculta el botón
+            if (deferredPrompt) { // Si hay evento guardado
+                deferredPrompt.prompt(); // Muestra el diálogo de instalación
+                deferredPrompt.userChoice.then((choiceResult) => { // Espera la elección del usuario
+                    if (choiceResult.outcome === 'accepted') {
+                        console.log('Usuario aceptó instalar la PWA'); // Usuario instaló
+                    } else {
+                        console.log('Usuario rechazó instalar la PWA'); // Usuario canceló
+                    }
+                    deferredPrompt = null; // Limpia la variable
+                });
+            }
+        });
+        
+        // Detecta si la app ya está instalada
+        window.addEventListener('appinstalled', () => { // Evento cuando la PWA se instala
+            console.log('PWA instalada correctamente'); // Mensaje éxito
+            installPrompt.style.display = 'none'; // Oculta botón de instalación
+        });
+    </script>
+</body>
+</html>

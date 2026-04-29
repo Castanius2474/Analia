@@ -1,0 +1,60 @@
+{
+  "name": "Music Player Analia", /* Nombre completo de la aplicación */
+  "short_name": "Music Analia", /* Nombre corto para la pantalla de inicio */
+  "description": "Reproductor musical personalizado para Analia con fondo animado", /* Descripción de la app */
+  "start_url": "/", /* URL de inicio cuando se abre la app */
+  "display": "standalone", /* La app se abre en modo standalone (sin barra de direcciones) */
+  "theme_color": "#ff69b4", /* Color del tema (rosa) para la barra de estado */
+  "background_color": "#2a1a2e", /* Color de fondo mientras carga */
+  "orientation": "portrait", /* Orientación preferida (vertical) */
+  "icons": [ /* Íconos para diferentes tamaños */
+    {
+      "src": "icons/icon-72.png", /* Ruta del ícono */
+      "sizes": "72x72", /* Tamaño del ícono */
+      "type": "image/png", /* Tipo de imagen */
+      "purpose": "any maskable" /* Propósito (máscara) */
+    },
+    {
+      "src": "icons/icon-96.png",
+      "sizes": "96x96",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-128.png",
+      "sizes": "128x128",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-144.png",
+      "sizes": "144x144",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-152.png",
+      "sizes": "152x152",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-384.png",
+      "sizes": "384x384",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
